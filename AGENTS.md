@@ -6,3 +6,4 @@
 - AuthProvider clears queries and remounts account-owned UI on identity changes, gates profile loading, and ignores outdated auth responses; this prevents previous-account data surviving a new login without disrupting token refreshes.
 - Manual shipments are limited to the current campaign; the only exception is SOPA (lib/backdated-campaign.ts) on 2025-2026, enforced in create_shipment_with_deliveries — server-side guard so no other coop can backdate.
 - Super admins import registres from Gestion → Coopératives (AddRegistreDialog): pick coop + users, upload the standard producer Excel; registres come from its « Registre » column, new empty registres are removed on failure — no manual registre form.
+- The 15-day delay between deliveries is lifted only for SOPA on 2025-2026 (canUseBackdatedCampaign → skipDelayRule in producer-eligibility); potential, 70 % and all other rules stay enforced — catch-up exception scoped to one coop and one past campaign.

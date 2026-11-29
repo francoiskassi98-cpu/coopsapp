@@ -88,7 +88,9 @@ export function addDaysIso(iso: string, days: number): string {
 export async function buildEligibleProducers(
   registreId: string,
   referenceDate: Date = new Date(),
-  campaignLabelInput?: string
+  campaignLabelInput?: string,
+  /** Rattrapage SOPA 2025-2026 uniquement : lève le délai entre livraisons (rien d'autre). */
+  skipDelayRule = false
 ): Promise<EligibilityResult> {
   const campaignLabel = normalizeCampaign(campaignLabelInput || getCurrentCampaign());
 
@@ -187,7 +189,7 @@ export async function buildEligibleProducers(
     }
 
     const last = lastDeliveryByProducer[p.id];
-    if (last) {
+    if (last && !skipDelayRule) {
       const eligibleFrom = addDaysIso(last, MIN_DAYS_BETWEEN_DELIVERIES);
       if (refIso < eligibleFrom) {
         excluded.push({
@@ -253,12 +255,14 @@ export async function validateDistributionBeforeSave(
   registreId: string,
   lines: DistributionLine[],
   campaignLabelInput?: string,
-  remainingSnapshot?: Record<string, number>
+  remainingSnapshot?: Record<string, number>,
+  skipDelayRule = false
 ): Promise<string[]> {
   const { deliveredByProducer, lastDeliveryByProducer, campaignLabel } = await buildEligibleProducers(
     registreId,
     new Date(),
-    campaignLabelInput
+    campaignLabelInput,
+    skipDelayRule
   );
   const { startIso: gtStartIso, endExclusiveIso: gtEndExclusiveIso } = grandeTraiteBounds(campaignLabel);
 
@@ -328,7 +332,7 @@ export async function validateDistributionBeforeSave(
       }
     }
     const last = lastDeliveryByProducer[line.producer_id];
-    if (last) {
+    if (last && !skipDelayRule) {
       const eligibleFrom = addDaysIso(last, MIN_DAYS_BETWEEN_DELIVERIES);
       if ((line.delivery_date || new Date().toISOString().slice(0, 10)) < eligibleFrom) {
         anomalies.push(`Le producteur ${name} ne sera éligible qu'à partir du ${formatDateFr(eligibleFrom)}, car le délai minimum de ${MIN_DAYS_BETWEEN_DELIVERIES} jours entre deux livraisons n'est pas encore écoulé.`);

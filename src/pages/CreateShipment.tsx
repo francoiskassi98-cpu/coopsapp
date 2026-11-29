@@ -20,7 +20,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { TemplatePreview, type TemplatePreviewData } from "@/components/shipments/TemplatePreview";
 import PageHeader from "@/components/PageHeader";
-import { SOPA_COOPERATIVE_ID, SOPA_BACKDATED_CAMPAIGN, campaignBounds } from "@/lib/backdated-campaign";
+import { SOPA_COOPERATIVE_ID, SOPA_BACKDATED_CAMPAIGN, campaignBounds, canUseBackdatedCampaign } from "@/lib/backdated-campaign";
 
 const ImportShipments = lazyWithRetry(() => import("@/pages/ImportShipments"));
 const ShipmentDetails = lazyWithRetry(() => import("@/components/ShipmentDetails"));
@@ -313,7 +313,12 @@ export default function CreateShipment() {
     // Construction automatique de la liste des producteurs éligibles (règles métier)
     let eligibility;
     try {
-      eligibility = await buildEligibleProducers(selectedCoopId, new Date(startDate), activeCampaign);
+      eligibility = await buildEligibleProducers(
+        selectedCoopId,
+        new Date(startDate),
+        activeCampaign,
+        canUseBackdatedCampaign(activeCampaign, allCampaignRegistres.find((r) => r.id === selectedCoopId)?.cooperative_id)
+      );
     } catch (error) {
       console.error("[CreateShipment] eligibility build failed", error);
       toast({ title: "Erreur chargement producteurs", description: "Une erreur est survenue.", variant: "destructive" });
@@ -450,7 +455,8 @@ export default function CreateShipment() {
         delivery_date: d.delivery_date,
       })),
       campaignLabel,
-      remainingSnapshotRef.current
+      remainingSnapshotRef.current,
+      canUseBackdatedCampaign(campaignLabel, allCampaignRegistres.find((r) => r.id === selectedCoopId)?.cooperative_id)
     );
     if (anomalies.length > 0) {
       console.error("[CreateShipment] business rules violated", anomalies);
