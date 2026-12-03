@@ -120,6 +120,13 @@
       "when": 1796041466610,
       "tag": "0016_shipments_project_id_from_name",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796291897195,
+      "tag": "0017_receipt_number_uniqueness_guard",
+      "breakpoints": true
     }
   ]
 }

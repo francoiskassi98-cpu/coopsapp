@@ -23,6 +23,7 @@ export type Database = {
           thread_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -57,6 +58,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -90,6 +92,7 @@ export type Database = {
           registre_id: string | null
           table_name: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           campaign_label?: string | null
@@ -151,6 +154,7 @@ export type Database = {
           tax_number: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           acronym?: string | null
           address?: string | null
@@ -218,6 +222,7 @@ export type Database = {
           registre_id: string
           shipment_id: string
         }
+        ComputedFields: never
         Insert: {
           campaign_label: string
           created_at?: string
@@ -274,6 +279,7 @@ export type Database = {
           registre_id: string
           section_name: string
         }
+        ComputedFields: never
         Insert: {
           campaign_label: string
           disabled_at?: string
@@ -308,6 +314,7 @@ export type Database = {
           is_internal: boolean
           request_id: string
         }
+        ComputedFields: never
         Insert: {
           author_id?: string
           author_role?: string | null
@@ -350,6 +357,7 @@ export type Database = {
           storage_path: string
           uploaded_by: string
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           created_at?: string
@@ -395,6 +403,7 @@ export type Database = {
           id: string
           request_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -439,6 +448,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cooperative_id: string
           created_at?: string
@@ -492,6 +502,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -519,6 +530,7 @@ export type Database = {
           registre_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           campaign_label: string
           created_at?: string
@@ -556,6 +568,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -590,6 +603,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           contact?: string | null
           cooperative_id: string
@@ -636,6 +650,7 @@ export type Database = {
           setting_id: string | null
           volume_delivered: number
         }
+        ComputedFields: never
         Insert: {
           calculated_bonus?: number
           campaign_label: string
@@ -701,6 +716,7 @@ export type Database = {
           start_date: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           bonus_type: string
@@ -764,6 +780,7 @@ export type Database = {
           sexe: string | null
           surface_cacao_totale: number | null
         }
+        ComputedFields: never
         Insert: {
           actif?: boolean
           campaign_label: string
@@ -852,6 +869,7 @@ export type Database = {
           total_cocoa_area: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           campaign_label: string
           carte_ccc?: string | null
@@ -932,6 +950,7 @@ export type Database = {
           user_id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -968,6 +987,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code?: string | null
           cooperative_id: string
@@ -1009,6 +1029,7 @@ export type Database = {
           message_erreur: string | null
           statut: string
         }
+        ComputedFields: never
         Insert: {
           date_envoi?: string
           destinataires: string[]
@@ -1040,6 +1061,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           code?: string | null
@@ -1081,18 +1103,19 @@ export type Database = {
           created_at: string
           file_name: string
           id: string
-          params: Json
+          params: NonNullable<Json>
           registres: string[] | null
           type_rapport: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           campaign_label?: string | null
           campaign_name?: string | null
           created_at?: string
           file_name: string
           id?: string
-          params?: Json
+          params?: NonNullable<Json>
           registres?: string[] | null
           type_rapport: string
           user_id?: string
@@ -1103,7 +1126,7 @@ export type Database = {
           created_at?: string
           file_name?: string
           id?: string
-          params?: Json
+          params?: NonNullable<Json>
           registres?: string[] | null
           type_rapport?: string
           user_id?: string
@@ -1144,6 +1167,7 @@ export type Database = {
           title: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           coop_logo_path?: string | null
           cooperative_id: string
@@ -1263,6 +1287,7 @@ export type Database = {
           truck_number: string | null
           zone: string | null
         }
+        ComputedFields: never
         Insert: {
           avg_bag_weight: number
           campaign_label?: string | null
@@ -1369,6 +1394,7 @@ export type Database = {
           transaction_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount_xof: number
           cooperative_id: string
@@ -1429,6 +1455,7 @@ export type Database = {
           status: Database["public"]["Enums"]["subscription_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number | null
           cooperative_id: string
@@ -1473,6 +1500,7 @@ export type Database = {
           is_primary_admin: boolean
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cooperative_id: string
           created_at?: string
@@ -1504,6 +1532,7 @@ export type Database = {
           registre_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1532,6 +1561,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
@@ -1615,7 +1645,7 @@ export type Database = {
       }
       get_subscription_status: { Args: { _coop_id: string }; Returns: string }
       get_super_admin_stats: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           active_coops: number
           expired_coops: number
@@ -1634,23 +1664,26 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_admin: { Args: never; Returns: boolean }
-      is_coop_admin: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_coop_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_primary_coop_admin: {
         Args: { _coop_id: string; _user_id: string }
         Returns: boolean
       }
-      is_super_admin: { Args: never; Returns: boolean }
+      is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       list_campaign_labels: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           campaign_label: string
         }[]
       }
       log_login_event: { Args: { p_user_agent?: string }; Returns: undefined }
-      my_cooperative_ids: { Args: never; Returns: string[] }
-      my_registre_ids: { Args: never; Returns: string[] }
-      next_invoice_number: { Args: never; Returns: string }
+      my_cooperative_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      my_registre_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
+      next_invoice_number: { Args: Record<PropertyKey, never>; Returns: string }
       producer_potentials_by_registre: {
         Args: { p_campaign_label?: string }
         Returns: {
