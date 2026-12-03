@@ -27,6 +27,48 @@ export default function ImportShipments() {
   const [potentialWarnings, setPotentialWarnings] = useState<string[]>([]);
   const [delayWarnings, setDelayWarnings] = useState<string[]>([]);
   const [zoneErrors, setZoneErrors] = useState<string[]>([]);
+  const [receiptDuplicates, setReceiptDuplicates] = useState<string[]>([]);
+
+  /**
+   * Liste les numéros de reçu du fichier déjà utilisés dans leur registre
+   * (chargements actifs) ou répétés dans le fichier pour un même registre.
+   */
+  async function findReceiptDuplicates(importRows: ShipmentImportRow[]): Promise<string[]> {
+    const { data: regs, error: regErr } = await supabase.from("registres").select("id, name");
+    if (regErr) throw regErr;
+    const regByName = new Map((regs ?? []).map((r) => [r.name.toLowerCase(), r]));
+    const dups: string[] = [];
+    const byReg = new Map<string, { name: string; receipts: Map<string, number> }>();
+    for (const r of importRows) {
+      const reg = regByName.get((r.zone || "").toLowerCase());
+      const num = String(r.numero_recu ?? "").trim();
+      if (!reg || !num) continue;
+      const entry = byReg.get(reg.id) ?? { name: reg.name, receipts: new Map<string, number>() };
+      entry.receipts.set(num, (entry.receipts.get(num) ?? 0) + 1);
+      byReg.set(reg.id, entry);
+    }
+    for (const [regId, { name, receipts }] of byReg) {
+      for (const [num, count] of receipts) {
+        if (count > 1) dups.push(`Reçu ${num} — registre « ${name} » : répété ${count} fois dans le fichier`);
+      }
+      const nums = [...receipts.keys()];
+      for (let i = 0; i < nums.length; i += 200) {
+        const { data, error } = await supabase
+          .from("deliveries")
+          .select("receipt_number, shipments!inner(lot_number, connaissement, deleted_at)")
+          .eq("registre_id", regId)
+          .in("receipt_number", nums.slice(i, i + 200))
+          .is("shipments.deleted_at", null);
+        if (error) throw error;
+        for (const d of (data ?? []) as Array<{ receipt_number: string; shipments: { lot_number: string | null; connaissement: string | null } | null }>) {
+          const s = d.shipments;
+          const where = s?.lot_number ? `lot ${s.lot_number}` : s?.connaissement ? `connaissement ${s.connaissement}` : "un chargement existant";
+          dups.push(`Reçu ${d.receipt_number} — registre « ${name} » : déjà utilisé (${where})`);
+        }
+      }
+    }
+    return [...new Set(dups)];
+  }
 
   /** Ligne minimale insérée dans `deliveries` lors d'un import historique. */
   type DeliveryInsert = {
@@ -88,6 +130,7 @@ export default function ImportShipments() {
     setPotentialWarnings([]);
     setDelayWarnings([]);
     setZoneErrors([]);
+    setReceiptDuplicates([]);
 
 
     const buffer = await file.arrayBuffer();
@@ -150,8 +193,20 @@ export default function ImportShipments() {
         toast({ title: "Registre introuvable", description: `${missingZones.length} registre(s) introuvable(s).`, variant: "destructive" });
       }
 
+      let receiptDups: string[] = [];
+      try {
+        receiptDups = await findReceiptDuplicates(result.rows);
+      } catch (e) {
+        console.error(e);
+        receiptDups = ["Vérification des numéros de reçu impossible. Une erreur est survenue."];
+      }
+      setReceiptDuplicates(receiptDups);
+      if (receiptDups.length > 0) {
+        toast({ title: "Numéros de reçu en double", description: `${receiptDups.length} doublon(s) détecté(s). Import refusé.`, variant: "destructive" });
+      }
+
       const unmatchedCount = matched.filter((m) => !m.matched).length;
-      if (result.errors.length === 0 && unmatchedCount === 0 && potWarn.length === 0 && missingZones.length === 0) {
+      if (result.errors.length === 0 && unmatchedCount === 0 && potWarn.length === 0 && missingZones.length === 0 && receiptDups.length === 0) {
         toast({ title: "Fichier valide", description: `${result.rows.length} lignes prêtes à importer.` });
       }
       if (unmatchedCount > 0) {
@@ -169,7 +224,7 @@ export default function ImportShipments() {
 
   const unmatchedCount = matchedProducers.filter((m) => !m.matched).length;
   // ✅ MODIFIER : potentialWarnings empêche l'import
-  const canImport = rows.length > 0 && unmatchedCount === 0 && errors.length === 0 && zoneErrors.length === 0 && potentialWarnings.length === 0;
+  const canImport = rows.length > 0 && unmatchedCount === 0 && errors.length === 0 && zoneErrors.length === 0 && potentialWarnings.length === 0 && receiptDuplicates.length === 0;
 
   const handleImportClick = () => {
     if (!canImport) return;
@@ -181,6 +236,13 @@ export default function ImportShipments() {
     setSaving(true);
 
     try {
+      // Revérification juste avant l'écriture (un autre chargement a pu être créé entre-temps).
+      const lateDups = await findReceiptDuplicates(importRows);
+      if (lateDups.length > 0) {
+        setReceiptDuplicates(lateDups);
+        toast({ title: "Numéros de reçu en double", description: `${lateDups.length} doublon(s) détecté(s). Import refusé.`, variant: "destructive" });
+        return;
+      }
       const allCodes = [...new Set(importRows.map((r) => r.code_plantation))];
       const producers = await chunkedProducerLookup("id, plantation_code, remaining_potential", allCodes);
 
@@ -441,6 +503,21 @@ export default function ImportShipments() {
           <CardContent>
             <ul className="text-sm space-y-1">
               {delayWarnings.map((w, i) => <li key={i}>{w}</li>)}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+
+      {receiptDuplicates.length > 0 && (
+        <Card className="border-destructive">
+          <CardHeader>
+            <CardTitle className="text-base text-destructive flex items-center gap-2">
+              <AlertCircle className="h-5 w-5" /> Numéros de reçu en double ({receiptDuplicates.length}) — import refusé
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="text-sm space-y-1 max-h-80 overflow-y-auto">
+              {receiptDuplicates.map((d, i) => <li key={i}>{d}</li>)}
             </ul>
           </CardContent>
         </Card>
