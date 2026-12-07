@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Trash2, RotateCcw, Loader2, Eye } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/components/PageHeader";
+import { useSortableTable, SortableHeader, type SortValue } from "@/hooks/useSortableTable";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 type TableKey = "cooperatives" | "producers" | "shipments" | "partners";
@@ -118,6 +119,7 @@ export default function Trash() {
   };
 
 
+  const { sortConfig, toggleSort, sortData } = useSortableTable();
   const titleField = (r: TrashRow) =>
     r.name || r.full_name || r.lot_number || r.connaissement || r.id?.slice(0, 8);
 
@@ -148,13 +150,13 @@ export default function Trash() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Élément</TableHead>
-                        <TableHead>Archivé le</TableHead>
+                        <SortableHeader column="title" label="Élément" sortConfig={sortConfig} onToggle={toggleSort} />
+                        <SortableHeader column="deleted_at" label="Archivé le" sortConfig={sortConfig} onToggle={toggleSort} />
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {rows.map((r) => (
+                      {sortData(rows, (r, col): SortValue => (col === "title" ? String(titleField(r) ?? "") : r.deleted_at)).map((r) => (
                         <TableRow key={r.id}>
                           <TableCell className="font-medium">{titleField(r)}</TableCell>
                           <TableCell className="text-muted-foreground">

@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { Building2, Loader2, Plus, Pencil, PauseCircle, PlayCircle, Trash2, CreditCard, BookPlus } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import { useSortableTable, SortableHeader, type SortValue } from "@/hooks/useSortableTable";
 import ImageUploader from "@/components/ui/ImageUploader";
 import AddRegistreDialog from "@/components/cooperatives/AddRegistreDialog";
 
@@ -61,6 +62,14 @@ const STATUS_LABEL: Record<Status, { label: string; className: string; icon: str
 
 export default function CooperativesManagement() {
   const [rows, setRows] = useState<Row[]>([]);
+  const { sortConfig, toggleSort, sortData } = useSortableTable("name");
+  const sortedRows = sortData(rows, (r, col): SortValue => {
+    if (col === "place") return [r.city, r.region].filter(Boolean).join(" ");
+    if (col === "days_remaining") return r.days_remaining;
+    if (col === "status") return STATUS_LABEL[r.status]?.label ?? r.status;
+    const v = (r as unknown as Record<string, unknown>)[col];
+    return v == null ? null : String(v);
+  });
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Row | null>(null);
   const [subEdit, setSubEdit] = useState<Row | null>(null);
@@ -230,19 +239,19 @@ export default function CooperativesManagement() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Nom</TableHead>
-                    <TableHead>Sigle</TableHead>
-                    <TableHead>Ville / Région</TableHead>
-                    <TableHead>Responsable</TableHead>
-                    <TableHead>Plan</TableHead>
+                    <SortableHeader column="name" label="Nom" sortConfig={sortConfig} onToggle={toggleSort} />
+                    <SortableHeader column="acronym" label="Sigle" sortConfig={sortConfig} onToggle={toggleSort} />
+                    <SortableHeader column="place" label="Ville / Région" sortConfig={sortConfig} onToggle={toggleSort} />
+                    <SortableHeader column="manager_name" label="Responsable" sortConfig={sortConfig} onToggle={toggleSort} />
+                    <SortableHeader column="plan_name" label="Plan" sortConfig={sortConfig} onToggle={toggleSort} />
                     <TableHead>Période</TableHead>
-                    <TableHead>Jours</TableHead>
-                    <TableHead>Statut</TableHead>
+                    <SortableHeader column="days_remaining" label="Jours" sortConfig={sortConfig} onToggle={toggleSort} />
+                    <SortableHeader column="status" label="Statut" sortConfig={sortConfig} onToggle={toggleSort} />
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {rows.map((r) => {
+                  {sortedRows.map((r) => {
                     const meta = STATUS_LABEL[r.status];
                     return (
                       <TableRow key={r.id}>

@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Handshake, Plus, Pencil, Trash2, Loader2, Upload, X } from "lucide-react";
+import { ArrowDownAZ, ArrowUpAZ, Handshake, Plus, Pencil, Trash2, Loader2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/components/PageHeader";
 
@@ -94,10 +94,14 @@ export default function Partners() {
     load();
   }, []);
 
-  const filteredItems = useMemo(
-    () => (coopFilter === "all" ? items : items.filter((p) => p.cooperative_id === coopFilter)),
-    [items, coopFilter]
-  );
+  const [nameOrder, setNameOrder] = useState<"asc" | "desc">("asc");
+  const filteredItems = useMemo(() => {
+    const base = coopFilter === "all" ? items : items.filter((p) => p.cooperative_id === coopFilter);
+    return [...base].sort((a, b) => {
+      const cmp = (a.name || "").localeCompare(b.name || "", "fr-FR", { sensitivity: "base" });
+      return nameOrder === "asc" ? cmp : -cmp;
+    });
+  }, [items, coopFilter, nameOrder]);
 
   const defaultCoopId = () =>
     (coopFilter !== "all" ? coopFilter : "") || cooperativeRefs[0]?.id || coops[0]?.id || "";
@@ -253,6 +257,10 @@ export default function Partners() {
                 </SelectContent>
               </Select>
             )}
+            <Button variant="outline" onClick={() => setNameOrder((o) => (o === "asc" ? "desc" : "asc"))}>
+              {nameOrder === "asc" ? <ArrowDownAZ className="h-4 w-4 mr-2" /> : <ArrowUpAZ className="h-4 w-4 mr-2" />}
+              {nameOrder === "asc" ? "A → Z" : "Z → A"}
+            </Button>
             <Button onClick={openCreate}>
               <Plus className="h-4 w-4 mr-2" /> Nouveau partenaire
             </Button>

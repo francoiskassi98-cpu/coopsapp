@@ -20,6 +20,7 @@ import { Separator } from "@/components/ui/separator";
 import { Loader2, UserPlus, Eye, EyeOff, Users, Pencil, Ban, CheckCircle2, KeyRound, Mail, Calendar, Shield, Trash2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import PageHeader from "@/components/PageHeader";
+import { useSortableTable, SortableHeader, type SortValue } from "@/hooks/useSortableTable";
 import { PasswordRequirements } from "@/components/PasswordRequirements";
 import {
   isPasswordValid,
@@ -447,12 +448,21 @@ export default function UserManagement() {
     );
   };
 
-  const visibleUsers = users.filter((u) => {
+  const { sortConfig, toggleSort, sortData } = useSortableTable();
+  const visibleUsersBase = users.filter((u) => {
     if (filterCoop !== ALL && !u.cooperatives.some((c) => c.id === filterCoop)) return false;
     if (filterRole !== ALL && u.role !== filterRole) return false;
     if (filterStatus === "active" && u.is_banned) return false;
     if (filterStatus === "inactive" && !u.is_banned) return false;
     return true;
+  });
+  const visibleUsers = sortData(visibleUsersBase, (u, col): SortValue => {
+    if (col === "role") return ROLE_LABEL[u.role] ?? u.role;
+    if (col === "coop") return u.cooperatives.map((c) => c.name).join(", ");
+    if (col === "registres") return u.registres.map((c) => c.name).join(", ");
+    if (col === "status") return u.is_banned ? "Inactif" : "Actif";
+    const v = (u as unknown as Record<string, unknown>)[col];
+    return v == null ? null : String(v);
   });
 
   return (
@@ -588,13 +598,13 @@ export default function UserManagement() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Nom d'utilisateur</TableHead>
-                  <TableHead>E-mail</TableHead>
-                  <TableHead>Rôle</TableHead>
-                  <TableHead>Coopérative</TableHead>
-                  <TableHead>Registres</TableHead>
-                  <TableHead>Statut</TableHead>
-                  <TableHead>Créé le</TableHead>
+                  <SortableHeader column="username" label="Nom d'utilisateur" sortConfig={sortConfig} onToggle={toggleSort} />
+                  <SortableHeader column="email" label="E-mail" sortConfig={sortConfig} onToggle={toggleSort} />
+                  <SortableHeader column="role" label="Rôle" sortConfig={sortConfig} onToggle={toggleSort} />
+                  <SortableHeader column="coop" label="Coopérative" sortConfig={sortConfig} onToggle={toggleSort} />
+                  <SortableHeader column="registres" label="Registres" sortConfig={sortConfig} onToggle={toggleSort} />
+                  <SortableHeader column="status" label="Statut" sortConfig={sortConfig} onToggle={toggleSort} />
+                  <SortableHeader column="created_at" label="Créé le" sortConfig={sortConfig} onToggle={toggleSort} />
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
