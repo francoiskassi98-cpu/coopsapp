@@ -16,6 +16,7 @@ import {
 } from "@/lib/shipment-excel-utils";
 import { Upload, Download, FileSpreadsheet, CheckCircle2, AlertCircle, User } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import { isEcakoogHistoricalImport } from "@/lib/historical-import-exception";
 
 export default function ImportShipments() {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -28,6 +29,7 @@ export default function ImportShipments() {
   const [delayWarnings, setDelayWarnings] = useState<string[]>([]);
   const [zoneErrors, setZoneErrors] = useState<string[]>([]);
   const [receiptDuplicates, setReceiptDuplicates] = useState<string[]>([]);
+  const [skipPotentialRule, setSkipPotentialRule] = useState(false);
 
   /**
    * Liste les numéros de reçu du fichier déjà utilisés dans leur registre
@@ -131,6 +133,7 @@ export default function ImportShipments() {
     setDelayWarnings([]);
     setZoneErrors([]);
     setReceiptDuplicates([]);
+    setSkipPotentialRule(false);
 
 
     const buffer = await file.arrayBuffer();
@@ -178,15 +181,15 @@ export default function ImportShipments() {
           potWarn.push(`${code} (${totalW.toLocaleString("fr-FR")} kg > potentiel ${Number(potential).toLocaleString("fr-FR")} kg)`);
         }
       }
-      setPotentialWarnings(potWarn);
-
-      // No 2-week delay check for historical imports
-
-      // No duplicate check for historical imports
-
       // Vérifie que chaque zone du fichier correspond à un registre existant
-      const { data: regs } = await supabase.from("registres").select("name");
+      const { data: regs } = await supabase.from("registres").select("name, cooperative_id");
       const regNames = new Set((regs ?? []).map((r) => r.name.toLowerCase()));
+      const regCoop = new Map((regs ?? []).map((r) => [r.name.toLowerCase(), r.cooperative_id as string]));
+      const fileZones = [...new Set(result.rows.map((r) => r.zone.toLowerCase()))];
+      const skipPot = isEcakoogHistoricalImport(fileZones.map((z) => regCoop.get(z)));
+      setSkipPotentialRule(skipPot);
+      if (skipPot) potWarn.length = 0;
+      setPotentialWarnings(potWarn);
       const missingZones = [...new Set(result.rows.map((r) => r.zone))].filter((z) => !regNames.has(z.toLowerCase()));
       setZoneErrors(missingZones.map((z) => `Registre « ${z} » : aucun registre correspondant. Créez ce registre avant l'import.`));
       if (missingZones.length > 0) {

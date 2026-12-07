@@ -9,3 +9,4 @@
 - The 15-day delay between deliveries is lifted only for SOPA on 2025-2026 (canUseBackdatedCampaign → skipDelayRule in producer-eligibility); potential, 70 % and all other rules stay enforced — catch-up exception scoped to one coop and one past campaign.
 - Receipt numbers are unique per registre among active shipments; create_shipment_with_deliveries rejects reused or repeated numbers under a per-registre lock — the editable start number once produced duplicate receipts.
 - Historical shipment Excel import (ImportShipments) refuses receipt numbers already used in the registre's active shipments or repeated in the file, re-checked before writing — mirrors the server guard on manual creation.
+- Historical shipment import skips the potential-exceeded block only when every registre in the file belongs to ECAKOOG (lib/historical-import-exception.ts); all other checks and all other coops stay strict — targeted catch-up for one coop.
