@@ -2,6 +2,7 @@ import { useState, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useSortableTable, SortableHeader, byPath } from "@/hooks/useSortableTable";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
@@ -21,6 +22,8 @@ import { isEcakoogHistoricalImport } from "@/lib/historical-import-exception";
 export default function ImportShipments() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<ShipmentImportRow[]>([]);
+  const matchSort = useSortableTable();
+  const rowSort = useSortableTable();
   const [errors, setErrors] = useState<ShipmentImportError[]>([]);
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
@@ -443,17 +446,17 @@ export default function ImportShipments() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Code plantation</TableHead>
-                    <TableHead>Nom (fichier)</TableHead>
-                    <TableHead>Nom (registre)</TableHead>
-                    <TableHead>Section</TableHead>
-                    <TableHead>Registre</TableHead>
-                    <TableHead>Potentiel restant</TableHead>
-                    <TableHead>Statut</TableHead>
+                    <SortableHeader column="code_plantation" label="Code plantation" sortConfig={matchSort.sortConfig} onToggle={matchSort.toggleSort} />
+                    <SortableHeader column="file_nom_producteur" label="Nom (fichier)" sortConfig={matchSort.sortConfig} onToggle={matchSort.toggleSort} />
+                    <SortableHeader column="db_full_name" label="Nom (registre)" sortConfig={matchSort.sortConfig} onToggle={matchSort.toggleSort} />
+                    <SortableHeader column="db_section" label="Section" sortConfig={matchSort.sortConfig} onToggle={matchSort.toggleSort} />
+                    <SortableHeader column="db_cooperative" label="Registre" sortConfig={matchSort.sortConfig} onToggle={matchSort.toggleSort} />
+                    <SortableHeader column="db_remaining_potential" label="Potentiel restant" sortConfig={matchSort.sortConfig} onToggle={matchSort.toggleSort} />
+                    <SortableHeader column="matched" label="Statut" sortConfig={matchSort.sortConfig} onToggle={matchSort.toggleSort} />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {matchedProducers.map((m) => (
+                  {matchSort.sortData(matchedProducers, (x, c) => byPath(x, c)).map((m) => (
                     <TableRow key={m.code_plantation} className={!m.matched ? "bg-destructive/5" : ""}>
                       <TableCell className="font-mono text-xs">{m.code_plantation}</TableCell>
                       <TableCell>{m.file_nom_producteur}</TableCell>
@@ -582,23 +585,23 @@ export default function ImportShipments() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>N° Reçu</TableHead>
-                    <TableHead>Connaissement</TableHead>
-                    <TableHead>Partenaire</TableHead>
-                    <TableHead>Nom</TableHead>
-                    <TableHead>Prénom</TableHead>
-                    <TableHead>Code plantation</TableHead>
-                    <TableHead>Section</TableHead>
-                    <TableHead>Poids net (kg)</TableHead>
-                    <TableHead>Sacs</TableHead>
-                    <TableHead>Date livraison</TableHead>
+                    <SortableHeader column="numero_recu" label="N° Reçu" sortConfig={rowSort.sortConfig} onToggle={rowSort.toggleSort} />
+                    <SortableHeader column="connaissement" label="Connaissement" sortConfig={rowSort.sortConfig} onToggle={rowSort.toggleSort} />
+                    <SortableHeader column="partenaire" label="Partenaire" sortConfig={rowSort.sortConfig} onToggle={rowSort.toggleSort} />
+                    <SortableHeader column="nom" label="Nom" sortConfig={rowSort.sortConfig} onToggle={rowSort.toggleSort} />
+                    <SortableHeader column="prenom" label="Prénom" sortConfig={rowSort.sortConfig} onToggle={rowSort.toggleSort} />
+                    <SortableHeader column="code_plantation" label="Code plantation" sortConfig={rowSort.sortConfig} onToggle={rowSort.toggleSort} />
+                    <SortableHeader column="section" label="Section" sortConfig={rowSort.sortConfig} onToggle={rowSort.toggleSort} />
+                    <SortableHeader column="poids_net" label="Poids net (kg)" sortConfig={rowSort.sortConfig} onToggle={rowSort.toggleSort} />
+                    <SortableHeader column="nombre_sacs" label="Sacs" sortConfig={rowSort.sortConfig} onToggle={rowSort.toggleSort} />
+                    <SortableHeader column="date_livraison" label="Date livraison" sortConfig={rowSort.sortConfig} onToggle={rowSort.toggleSort} />
                     <TableHead>Campagne</TableHead>
-                    <TableHead>Projet</TableHead>
-                    <TableHead>Destination</TableHead>
+                    <SortableHeader column="projet" label="Projet" sortConfig={rowSort.sortConfig} onToggle={rowSort.toggleSort} />
+                    <SortableHeader column="destination" label="Destination" sortConfig={rowSort.sortConfig} onToggle={rowSort.toggleSort} />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {rows.map((r, i) => (
+                  {rowSort.sortData(rows, (x, c) => byPath(x, c)).map((r, i) => (
                     <TableRow key={i}>
                       <TableCell className="font-mono text-xs">{r.numero_recu}</TableCell>
                       <TableCell>{r.connaissement || "—"}</TableCell>

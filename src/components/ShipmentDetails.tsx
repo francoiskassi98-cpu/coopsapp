@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useSortableTable, SortableHeader, byPath } from "@/hooks/useSortableTable";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -441,6 +442,8 @@ export default function ShipmentDetails() {
     if (registreFilter !== "all" && !registreOptions.includes(registreFilter)) setRegistreFilter("all");
   }, [registreOptions, registreFilter]);
 
+  const listSort = useSortableTable();
+  const prevSort = useSortableTable();
   const visibleShipments = useMemo(
     () =>
       registreFilter === "all"
@@ -493,20 +496,20 @@ export default function ShipmentDetails() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Connaissement</TableHead>
-                    <TableHead>Registre</TableHead>
-                    <TableHead>Poids total (kg)</TableHead>
-                    <TableHead>Producteurs</TableHead>
-                    <TableHead>Sacs</TableHead>
-                    <TableHead>Projet</TableHead>
-                    <TableHead>Destination</TableHead>
-                    <TableHead>Partenaire</TableHead>
-                    <TableHead>Campagne</TableHead>
+                    <SortableHeader column="connaissement" label="Connaissement" sortConfig={listSort.sortConfig} onToggle={listSort.toggleSort} />
+                    <SortableHeader column="cooperative_name" label="Registre" sortConfig={listSort.sortConfig} onToggle={listSort.toggleSort} />
+                    <SortableHeader column="total_weight" label="Poids total (kg)" sortConfig={listSort.sortConfig} onToggle={listSort.toggleSort} />
+                    <SortableHeader column="producer_count" label="Producteurs" sortConfig={listSort.sortConfig} onToggle={listSort.toggleSort} />
+                    <SortableHeader column="total_bags" label="Sacs" sortConfig={listSort.sortConfig} onToggle={listSort.toggleSort} />
+                    <SortableHeader column="project" label="Projet" sortConfig={listSort.sortConfig} onToggle={listSort.toggleSort} />
+                    <SortableHeader column="destination" label="Destination" sortConfig={listSort.sortConfig} onToggle={listSort.toggleSort} />
+                    <SortableHeader column="partner" label="Partenaire" sortConfig={listSort.sortConfig} onToggle={listSort.toggleSort} />
+                    <SortableHeader column="campaign" label="Campagne" sortConfig={listSort.sortConfig} onToggle={listSort.toggleSort} />
                     <TableHead className="text-right">Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {visibleShipments.map((s) => (
+                  {listSort.sortData(visibleShipments, (s, col) => col === "partner" ? ((s.partner_id && partnerNameById.get(s.partner_id)) || null) : byPath(s, col)).map((s) => (
                     <TableRow key={s.id}>
                       <TableCell className="font-mono text-xs">{s.connaissement || "—"}</TableCell>
                       <TableCell>{s.cooperative_name || "—"}</TableCell>
@@ -804,19 +807,19 @@ export default function ShipmentDetails() {
                     <Table>
                       <TableHeader className="sticky top-0 bg-background z-10">
                         <TableRow>
-                          <TableHead className="min-w-[160px]">Nom et prénom</TableHead>
-                          <TableHead>Carte CCC</TableHead>
-                          <TableHead>Section</TableHead>
-                          <TableHead>Code plantation</TableHead>
-                          <TableHead className="text-right">Potentiel (kg)</TableHead>
-                          <TableHead className="text-right">Poids livré (kg)</TableHead>
-                          <TableHead className="text-right">Sacs</TableHead>
-                          <TableHead>Date livraison</TableHead>
-                          <TableHead>N° reçu</TableHead>
+                          <SortableHeader column="producers.nom" label="Nom et prénom" sortConfig={prevSort.sortConfig} onToggle={prevSort.toggleSort} className="min-w-[160px]" />
+                          <SortableHeader column="producers.carte_ccc" label="Carte CCC" sortConfig={prevSort.sortConfig} onToggle={prevSort.toggleSort} />
+                          <SortableHeader column="producers.section" label="Section" sortConfig={prevSort.sortConfig} onToggle={prevSort.toggleSort} />
+                          <SortableHeader column="producers.plantation_code" label="Code plantation" sortConfig={prevSort.sortConfig} onToggle={prevSort.toggleSort} />
+                          <SortableHeader column="producers.delivery_potential" label="Potentiel (kg)" sortConfig={prevSort.sortConfig} onToggle={prevSort.toggleSort} className="text-right" />
+                          <SortableHeader column="net_weight" label="Poids livré (kg)" sortConfig={prevSort.sortConfig} onToggle={prevSort.toggleSort} className="text-right" />
+                          <SortableHeader column="num_bags" label="Sacs" sortConfig={prevSort.sortConfig} onToggle={prevSort.toggleSort} className="text-right" />
+                          <SortableHeader column="delivery_date" label="Date livraison" sortConfig={prevSort.sortConfig} onToggle={prevSort.toggleSort} />
+                          <SortableHeader column="receipt_number" label="N° reçu" sortConfig={prevSort.sortConfig} onToggle={prevSort.toggleSort} />
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {previewDeliveries.map((d) => {
+                        {prevSort.sortData(previewDeliveries, (x, c) => byPath(x, c)).map((d) => {
                           const p = d.producers;
                           const name = p
                             ? `${p.prenom || ""} ${p.nom || ""}`.trim() || p.full_name || "Non renseigné"

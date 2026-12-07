@@ -68,3 +68,15 @@ export function SortableHeader({ column, label, sortConfig, onToggle, className 
     </TableHead>
   );
 }
+
+/** Lit une valeur triable via un chemin « a.b.c » (ex. "shipments.partners.name"). */
+export function byPath(item: unknown, path: string): SortValue {
+  let v: unknown = item;
+  for (const key of path.split(".")) {
+    if (v == null || typeof v !== "object") return null;
+    v = (v as Record<string, unknown>)[key];
+  }
+  if (v == null || v === "") return null;
+  if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") return v;
+  return String(v);
+}

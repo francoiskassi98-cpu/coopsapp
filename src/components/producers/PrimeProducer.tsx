@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useSortableTable, SortableHeader, byPath } from "@/hooks/useSortableTable";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/hooks/use-toast";
 import { Calculator, Download, Save, Coins } from "lucide-react";
@@ -50,6 +51,7 @@ export default function PrimeProducer() {
   const [amount, setAmount] = useState<number>(0);
 
   const [rows, setRows] = useState<PrimeResult[]>([]);
+  const primeSort = useSortableTable();
   const dateBasis: PrimeDateBasis = "delivery";
   const [included, setIncluded] = useState<IncludedShipment[]>([]);
   const queryClient = useQueryClient();
@@ -384,17 +386,17 @@ export default function PrimeProducer() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>N°</TableHead>
-                    <TableHead>Code producteur</TableHead>
-                    <TableHead>Producteur</TableHead>
-                    <TableHead>Section</TableHead>
-                    <TableHead className="text-right">Plantations</TableHead>
-                    <TableHead className="text-right">Volume (kg)</TableHead>
-                    <TableHead className="text-right">Taux prime</TableHead>
-                    <TableHead className="text-right">Montant prime</TableHead>
+                    <SortableHeader column="producer_code" label="Code producteur" sortConfig={primeSort.sortConfig} onToggle={primeSort.toggleSort} />
+                    <SortableHeader column="full_name" label="Producteur" sortConfig={primeSort.sortConfig} onToggle={primeSort.toggleSort} />
+                    <SortableHeader column="section" label="Section" sortConfig={primeSort.sortConfig} onToggle={primeSort.toggleSort} />
+                    <SortableHeader column="num_plantations" label="Plantations" sortConfig={primeSort.sortConfig} onToggle={primeSort.toggleSort} className="text-right" />
+                    <SortableHeader column="volume" label="Volume (kg)" sortConfig={primeSort.sortConfig} onToggle={primeSort.toggleSort} className="text-right" />
+                    <SortableHeader column="rate" label="Taux prime" sortConfig={primeSort.sortConfig} onToggle={primeSort.toggleSort} className="text-right" />
+                    <SortableHeader column="bonus" label="Montant prime" sortConfig={primeSort.sortConfig} onToggle={primeSort.toggleSort} className="text-right" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {rows.map((r, i) => (
+                  {primeSort.sortData(rows, (x, c) => byPath(x, c)).map((r, i) => (
                     <TableRow key={`${r.producer_code}-${r.producer_id}`}>
                       <TableCell className="text-muted-foreground">{i + 1}</TableCell>
                       <TableCell className="font-mono text-xs">{r.producer_code}</TableCell>

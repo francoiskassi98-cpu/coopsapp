@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useSortableTable, SortableHeader, byPath } from "@/hooks/useSortableTable";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, ArrowLeft, User, MapPin, Truck, Coins, Activity, TrendingUp, Search } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
@@ -172,7 +173,9 @@ export default function ProducerDetail() {
     });
   }, [deliveries, campFilter, search]);
 
-  const pagedDeliveries = filteredDeliveries.slice(page * pageSize, (page + 1) * pageSize);
+  const delSort = useSortableTable();
+  const sortedDeliveries = delSort.sortData(filteredDeliveries, (x, c) => byPath(x, c));
+  const pagedDeliveries = sortedDeliveries.slice(page * pageSize, (page + 1) * pageSize);
   const totalPages = Math.max(1, Math.ceil(filteredDeliveries.length / pageSize));
 
   // Aggregates
@@ -397,14 +400,14 @@ export default function ProducerDetail() {
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>Date</TableHead>
-                          <TableHead>Campagne</TableHead>
-                          <TableHead>Reçu</TableHead>
-                          <TableHead>Connaissement</TableHead>
-                          <TableHead>Partenaire</TableHead>
-                          <TableHead>Destination</TableHead>
-                          <TableHead className="text-right">Poids (kg)</TableHead>
-                          <TableHead className="text-right">Sacs</TableHead>
+                          <SortableHeader column="delivery_date" label="Date" sortConfig={delSort.sortConfig} onToggle={delSort.toggleSort} />
+                          <SortableHeader column="campaign_label" label="Campagne" sortConfig={delSort.sortConfig} onToggle={delSort.toggleSort} />
+                          <SortableHeader column="receipt_number" label="Reçu" sortConfig={delSort.sortConfig} onToggle={delSort.toggleSort} />
+                          <SortableHeader column="shipments.connaissement" label="Connaissement" sortConfig={delSort.sortConfig} onToggle={delSort.toggleSort} />
+                          <SortableHeader column="shipments.partners.name" label="Partenaire" sortConfig={delSort.sortConfig} onToggle={delSort.toggleSort} />
+                          <SortableHeader column="shipments.destination" label="Destination" sortConfig={delSort.sortConfig} onToggle={delSort.toggleSort} />
+                          <SortableHeader column="net_weight" label="Poids (kg)" sortConfig={delSort.sortConfig} onToggle={delSort.toggleSort} className="text-right" />
+                          <SortableHeader column="num_bags" label="Sacs" sortConfig={delSort.sortConfig} onToggle={delSort.toggleSort} className="text-right" />
                         </TableRow>
                       </TableHeader>
                       <TableBody>
