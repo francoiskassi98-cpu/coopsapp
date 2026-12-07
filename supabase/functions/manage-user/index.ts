@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { sendGmail, temporaryPassword, welcomeEmailHtml } from "../_shared/send-gmail.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -326,30 +327,30 @@ Deno.serve(async (req) => {
       if (getErr || !targetUser?.user?.email) {
         return json({ error: "Utilisateur introuvable" }, 404);
       }
-      // Allow-list stricte des origines autorisées pour le lien de récupération
-      const allowedOrigins = new Set([
-        "https://coopsapp.lovable.app",
-        "https://id-preview--4dc9a2b3-3771-430d-afb9-327fc3fd5bf1.lovable.app",
-        "http://localhost:8080",
-      ]);
-      let redirectTo: string | undefined;
-      if (typeof body.redirectTo === "string" && body.redirectTo.length <= 500) {
-        try {
-          const u = new URL(body.redirectTo);
-          if (allowedOrigins.has(u.origin) && u.pathname === "/reset-password") {
-            redirectTo = `${u.origin}/reset-password`;
-          }
-        } catch { /* URL invalide : ignorée */ }
-      }
-      if (body.redirectTo && !redirectTo) {
-        return json({ error: "URL de redirection non autorisée." }, 400);
-      }
-      const { error: resetErr } = await adminClient.auth.resetPasswordForEmail(targetUser.user.email, redirectTo ? { redirectTo } : undefined);
-      if (resetErr) {
-        console.error(`[manage-user][${reqId}] reset error:`, resetErr.message);
+      // Plus de lien e-mail à usage unique (souvent « expiré » car pré-ouvert par
+      // les antivirus de messagerie) : on fixe un mot de passe temporaire,
+      // on l'envoie par e-mail et on le renvoie à l'administrateur.
+      const tempPassword = temporaryPassword();
+      const { error: pwErr } = await adminClient.auth.admin.updateUserById(user_id, { password: tempPassword });
+      if (pwErr) {
+        console.error(`[manage-user][${reqId}] reset error:`, pwErr.message);
         return json({ error: "Erreur serveur" }, 400);
       }
-      return json({ success: true });
+      const { data: prof } = await adminClient.from("profiles").select("username").eq("user_id", user_id).maybeSingle();
+      const mail = await sendGmail({
+        to: targetUser.user.email,
+        subject: "Votre nouveau mot de passe temporaire",
+        html: welcomeEmailHtml({
+          username: (prof?.username as string) || targetUser.user.email,
+          email: targetUser.user.email,
+          password: tempPassword,
+          role: (await roleOf(user_id)) ?? "agent",
+          appUrl: Deno.env.get("APP_URL") || "https://coopsapp.lovable.app",
+        }),
+      });
+      if (!mail.ok) console.error(`[manage-user][${reqId}] reset mail failed:`, mail.status, mail.details);
+      return json({ success: true, temp_password: tempPassword, email_sent: mail.ok });
+
     }
 
     return json({ error: "Action inconnue" }, 400);

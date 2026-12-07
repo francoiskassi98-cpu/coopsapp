@@ -77,3 +77,10 @@ export function welcomeEmailHtml(params: {
   </div>
 </div>`;
 }
+
+/** Mot de passe temporaire aléatoire (12 caractères, sans caractères ambigus). */
+export function temporaryPassword(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  return Array.from(bytes, (b) => chars[b % chars.length]).join("");
+}

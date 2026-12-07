@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/hooks/use-toast";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -106,6 +106,7 @@ export default function UserManagement() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [tempCredentials, setTempCredentials] = useState<{ email: string; password: string; emailSent: boolean } | null>(null);
   const [role, setRole] = useState<string>("agent");
   const [selectedRegistres, setSelectedRegistres] = useState<string[]>([]); // IDs
   const [selectedCoop, setSelectedCoop] = useState<string>("");
@@ -219,7 +220,7 @@ export default function UserManagement() {
         return;
       }
 
-      toast({ title: "Utilisateur créé", description: `${username} a été ajouté.` });
+      setTempCredentials({ email, password, emailSent: !!data?.email_sent });
       setUsername(""); setEmail(""); setPassword(""); setRole("agent"); setSelectedRegistres([]); setSelectedCoop("");
       setShowForm(false);
       fetchUsers();
@@ -402,7 +403,7 @@ export default function UserManagement() {
         return;
       }
 
-      toast({ title: "Lien envoyé", description: `Un email de réinitialisation a été envoyé à ${u.email}.` });
+      setTempCredentials({ email: u.email, password: data?.temp_password ?? "", emailSent: !!data?.email_sent });
     } catch (err) {
       console.error(err);
       toast({ title: "Erreur", description: "Une erreur est survenue.", variant: "destructive" });
@@ -661,7 +662,7 @@ export default function UserManagement() {
                           variant="ghost" size="icon"
                           onClick={() => handleResetPassword(u)}
                           disabled={resetLoading}
-                          title="Envoyer un lien de réinitialisation"
+                          title="Réinitialiser le mot de passe"
                         >
                           <KeyRound className="h-4 w-4" />
                         </Button>
@@ -763,6 +764,30 @@ export default function UserManagement() {
               {saving && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
               Enregistrer
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!tempCredentials} onOpenChange={(open) => { if (!open) setTempCredentials(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Identifiants de connexion</DialogTitle>
+            <DialogDescription>
+              {tempCredentials?.emailSent
+                ? "Ces identifiants ont aussi été envoyés par e-mail. Transmettez-les si l'e-mail n'arrive pas."
+                : "L'e-mail n'a pas pu être envoyé. Transmettez ces identifiants directement à l'utilisateur."}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 rounded-lg border p-3 text-sm">
+            <div>Identifiant : <strong className="break-all">{tempCredentials?.email}</strong></div>
+            <div>Mot de passe : <strong className="font-mono">{tempCredentials?.password}</strong></div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => {
+              if (tempCredentials) void navigator.clipboard?.writeText(`Identifiant : ${tempCredentials.email}\nMot de passe : ${tempCredentials.password}`);
+              toast({ title: "Copié" });
+            }}>Copier</Button>
+            <Button onClick={() => setTempCredentials(null)}>Fermer</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -874,7 +899,7 @@ export default function UserManagement() {
                     onClick={() => handleResetPassword(detailUser)}
                   >
                     {resetLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <KeyRound className="h-4 w-4 mr-2" />}
-                    Envoyer un lien de réinitialisation
+                    Réinitialiser le mot de passe
                   </Button>
                   {canToggleActive(detailUser) && (
                     <Button
