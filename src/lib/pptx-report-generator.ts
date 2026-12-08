@@ -194,10 +194,10 @@ function shipmentsSlide(d: Deck) {
   const s = d.content("5. Performance par chargement", "Volumes et producteurs contributeurs par lot");
   if (C.length === 0) return d.empty(s, "Aucun chargement officiel sur le périmètre.");
   const last = C.slice(-14);
-  d.bars(s, last.map((c) => short(c.label, 12)), [{ name: "Volume (kg)", values: last.map((c) => c.delivered) }], { x: 0.5, y: 1.4, w: 6.1, h: 2.4, title: "Volume par chargement (kg)", legend: false });
-  d.bars(s, last.map((c) => short(c.label, 12)), [{ name: "Producteurs", values: last.map((c) => c.producers) }], { x: 0.5, y: 3.85, w: 6.1, h: 2.3, colors: [TH.gold], title: "Producteurs distincts par chargement", legend: false });
-  const rows = last.slice().reverse().slice(0, 12).map((c) => [short(c.label, 12), fmtDate(c.date), short(c.registre, 12), short(c.project || "—", 10), int(c.delivered), String(c.producers), String(c.sections)]);
-  d.table(s, ["Lot", "Date", "Registre", "Projet", "Livré (kg)", "Prod.", "Sect."], rows, 6.8, 1.45, 6.0, [0.9, 0.95, 1.15, 0.95, 0.95, 0.55, 0.55], 9);
+  d.bars(s, last.map((c) => short(c.label === "—" ? c.connaissement : c.label, 12)), [{ name: "Volume (kg)", values: last.map((c) => c.delivered) }], { x: 0.5, y: 1.4, w: 6.1, h: 2.4, title: "Volume par chargement (kg)", legend: false });
+  d.bars(s, last.map((c) => short(c.label === "—" ? c.connaissement : c.label, 12)), [{ name: "Producteurs", values: last.map((c) => c.producers) }], { x: 0.5, y: 3.85, w: 6.1, h: 2.3, colors: [TH.gold], title: "Producteurs distincts par chargement", legend: false });
+  const rows = last.slice().reverse().slice(0, 12).map((c) => [short(c.label, 8), short(c.connaissement, 14), fmtDate(c.date), short(c.registre, 10), int(c.delivered), String(c.producers)]);
+  d.table(s, ["Lot", "Connaissement", "Date", "Registre", "Livré (kg)", "Prod."], rows, 6.8, 1.45, 6.0, [0.7, 1.45, 0.9, 1.15, 1.0, 0.8], 9);
   d.note(s, "Lecture", `${C.length} chargement(s), moyenne ${optKg(d.p.metrics.totals.avgPerShipment)} par chargement.${C.length > 14 ? " Graphiques : 14 derniers chargements ; liste complète en annexe." : ""}`);
 }
 
@@ -328,7 +328,7 @@ function annexes(d: Deck) {
   });
   chunk(m.shipments, 16).slice(0, maxPages).forEach((rows, i) => {
     const s = d.content("Annexe", `Détail des chargements${i ? ` (suite ${i + 1})` : ""}`);
-    d.table(s, ["Lot", "Date", "Registre", "Projet", "Destination", "Livré (kg)", "Prod.", "Sect.", "Moy./prod."], rows.map((c) => [c.label, fmtDate(c.date), c.registre, c.project || "—", c.destination || "—", int(c.delivered), String(c.producers), String(c.sections), c.avgPerProducer === null ? "—" : int(c.avgPerProducer)]), 0.6, 1.5, 12.2, [1.3, 1.1, 2.0, 1.6, 1.8, 1.3, 0.8, 0.8, 1.5], 10);
+    d.table(s, ["Lot", "Connaissement", "Date", "Registre", "Projet", "Destination", "Livré (kg)", "Prod.", "Moy./prod."], rows.map((c) => [c.label, c.connaissement, fmtDate(c.date), c.registre, c.project || "—", c.destination || "—", int(c.delivered), String(c.producers), c.avgPerProducer === null ? "—" : int(c.avgPerProducer)]), 0.6, 1.5, 12.2, [0.9, 2.0, 1.1, 1.9, 1.3, 1.5, 1.3, 0.8, 1.4], 10);
   });
   const truncated = [m.registres, m.sections, m.shipments].some((a) => a.length > 16 * maxPages);
   if (truncated) {
@@ -375,7 +375,7 @@ export async function generateReportAnnex(payload: ReportPayload): Promise<{ fil
   };
   sheet("Producteurs", ["Nom", "Code plantation", "Section", "Registre", "Livré (kg)", "Livraisons"], m.producers.map((p) => [p.name, p.code, p.section, p.registre, p.delivered, p.deliveries]));
   sheet("Sections", ["Section", "Registre", "Producteurs livrants", "Producteurs référencés", "Livré (kg)", "Chargements", "Part (%)"], m.sections.map((s) => [s.name, s.registre, s.producers, s.referenced, s.delivered, s.shipments, Number(s.share.toFixed(2))]));
-  sheet("Chargements", ["Lot", "Date", "Registre", "Projet", "Destination", "Livré (kg)", "Poids déclaré (kg)", "Producteurs", "Sections"], m.shipments.map((c) => [c.label, fmtDate(c.date), c.registre, c.project, c.destination, c.delivered, c.declared, c.producers, c.sections]));
+  sheet("Chargements", ["Lot", "Connaissement", "Date", "Registre", "Projet", "Destination", "Livré (kg)", "Poids déclaré (kg)", "Producteurs", "Sections"], m.shipments.map((c) => [c.label, c.connaissement, fmtDate(c.date), c.registre, c.project, c.destination, c.delivered, c.declared, c.producers, c.sections]));
   sheet("Registres", ["Registre", "Potentiel (kg)", "Livré (kg)", "Restant (kg)", "Chargements", "Producteurs", "Sections", "Taux (%)"], m.registres.map((r) => [r.name, r.potential, r.delivered, r.remaining, r.shipments, r.producers, r.sections, r.rate === null ? "Non calculable" : Number(r.rate.toFixed(2))]));
   const buf = await wb.xlsx.writeBuffer();
   const fileName = buildFileName(payload, "xlsx");

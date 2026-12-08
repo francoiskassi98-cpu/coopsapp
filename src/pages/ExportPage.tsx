@@ -113,6 +113,15 @@ export default function ExportPage() {
     if (selectedRegistre && !registres.some((r) => r.id === selectedRegistre)) setSelectedRegistre("");
   }, [registres, selectedRegistre]);
 
+  const [shipmentsVersion, setShipmentsVersion] = useState(0);
+  useEffect(() => {
+    // Recharge la liste dès qu'un chargement est créé ou modifié ailleurs.
+    const handler = () => setShipmentsVersion((v) => v + 1);
+    window.addEventListener("shipment:saved", handler);
+    window.addEventListener("focus", handler);
+    return () => { window.removeEventListener("shipment:saved", handler); window.removeEventListener("focus", handler); };
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     let q = supabase
@@ -130,7 +139,7 @@ export default function ExportPage() {
       setShipments((data ?? []) as ShipmentOption[]);
     });
     return () => { cancelled = true; };
-  }, [selectedCampaign]);
+  }, [selectedCampaign, shipmentsVersion]);
 
 
 
@@ -222,14 +231,17 @@ export default function ExportPage() {
     setLoading(mode);
     try {
       let shipmentIdFilter: string[] | undefined;
+      let exportName = "";
 
       if (mode === "connaissement") {
         if (!selectedConnaissement) { notifyError("Sélectionnez un connaissement"); setLoading(null); return; }
+        // Sélection par identifiant : toujours le bon chargement, avec son connaissement actuel.
         const { data: shipment, error: shErr } = await supabase
-          .from("shipments").select("id").eq("connaissement", selectedConnaissement).eq("status", "active").is("deleted_at", null).maybeSingle();
+          .from("shipments").select("id, connaissement").eq("id", selectedConnaissement).eq("status", "active").is("deleted_at", null).maybeSingle();
         if (shErr) { notifyError("Erreur SQL lors de la recherche du connaissement", shErr); setLoading(null); return; }
         if (!shipment) { notifyError("Connaissement introuvable"); setLoading(null); return; }
         shipmentIdFilter = [shipment.id];
+        exportName = shipment.connaissement || shipment.id.slice(0, 8);
       } else if (selectedCampaign && selectedCampaign !== ALL_CAMPAIGNS) {
         const campaignShipments = await fetchAllRows<{ id: string }>("shipments", "id", {
           filters: (q) => q.eq("campaign_label", selectedCampaign).eq("status", "active").is("deleted_at", null),
@@ -293,7 +305,7 @@ export default function ExportPage() {
       }));
 
       const filename = mode === "connaissement"
-        ? `Chargement-${selectedConnaissement}.xlsx`
+        ? `Chargement-${exportName.replace(/[^a-z0-9-]+/gi, "_")}.xlsx`
         : `Knf-Modèle-FA-${campaignLabel()}.xlsx`;
       await exportToExcel(rows, filename, "Chargement");
       toast({ title: "Export réussi" });
@@ -483,7 +495,7 @@ export default function ExportPage() {
                 <SelectTrigger><SelectValue placeholder="Tous les chargements" /></SelectTrigger>
                 <SelectContent>
                   {shipments.filter((s) => s.connaissement).map((s) => (
-                    <SelectItem key={s.id} value={s.connaissement}>{s.connaissement}</SelectItem>
+                    <SelectItem key={s.id} value={s.id}>{s.connaissement}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

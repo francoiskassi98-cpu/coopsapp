@@ -43,7 +43,7 @@ export interface SectionMetric {
   shipments: number; avgPerProducer: number | null; share: number;
 }
 export interface ShipmentMetric {
-  id: string; label: string; date: string; registre: string; project: string; destination: string;
+  id: string; label: string; connaissement: string; date: string; registre: string; project: string; destination: string;
   delivered: number; producers: number; sections: number; avgPerProducer: number | null; declared: number;
 }
 export interface MonthMetric {
@@ -193,7 +193,7 @@ export function computeReportMetrics(input: {
     const del = sd.reduce((a, d) => a + n(d.net_weight), 0);
     const prods = new Set(sd.map((d) => d.producer_id)).size;
     return {
-      id: s.id, label: s.lot_number ? `Lot ${s.lot_number}` : s.connaissement || s.id.slice(0, 8),
+      id: s.id, label: s.lot_number ? `Lot ${s.lot_number}` : "—", connaissement: s.connaissement || "Non renseigné",
       date: s.delivery_start || s.created_at, registre: regName(s.registre_id),
       project: s.project || "", destination: s.destination || "", delivered: del, producers: prods,
       sections: new Set(sd.map((d) => secOf(d.producer_id))).size, avgPerProducer: safeDiv(del, prods),
