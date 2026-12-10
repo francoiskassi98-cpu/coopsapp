@@ -1,0 +1,34 @@
+CREATE INDEX IF NOT EXISTS idx_shipments_partner_id ON public.shipments(partner_id);
+CREATE INDEX IF NOT EXISTS idx_shipments_project_id ON public.shipments(project_id);
+CREATE INDEX IF NOT EXISTS idx_shipments_template_id ON public.shipments(template_id);
+CREATE INDEX IF NOT EXISTS idx_subscriptions_cooperative_id ON public.subscriptions(cooperative_id);
+CREATE INDEX IF NOT EXISTS idx_subscriptions_created_by ON public.subscriptions(created_by);
+CREATE INDEX IF NOT EXISTS idx_user_registres_registre_id ON public.user_registres(registre_id);
+CREATE INDEX IF NOT EXISTS idx_pbs_created_by ON public.producer_bonus_settings(created_by);
+CREATE INDEX IF NOT EXISTS idx_projects_created_by ON public.projects(created_by);
+CREATE INDEX IF NOT EXISTS idx_pbr_setting_id ON public.producer_bonus_results(setting_id);
+CREATE INDEX IF NOT EXISTS idx_set_partner_id ON public.shipment_excel_templates(partner_id);
+CREATE INDEX IF NOT EXISTS idx_set_created_by ON public.shipment_excel_templates(created_by);
+CREATE INDEX IF NOT EXISTS idx_ai_chat_messages_thread_id ON public.ai_chat_messages(thread_id);
+DROP INDEX IF EXISTS public.user_cooperatives_user_coop_unique;
+
+ALTER POLICY "own messages" ON public.ai_chat_messages USING (user_id = (select auth.uid()))
+  WITH CHECK ((user_id = (select auth.uid())) AND EXISTS (SELECT 1 FROM public.ai_chat_threads t WHERE t.id = ai_chat_messages.thread_id AND t.user_id = (select auth.uid())));
+ALTER POLICY "own threads" ON public.ai_chat_threads USING (user_id = (select auth.uid())) WITH CHECK (user_id = (select auth.uid()));
+ALTER POLICY geo_comments_insert ON public.geospatial_comments WITH CHECK ((author_id = (select auth.uid())) AND (public.is_super_admin() OR ((is_internal = false) AND EXISTS (SELECT 1 FROM public.geospatial_requests r WHERE r.id = geospatial_comments.request_id AND r.cooperative_id = ANY (public.my_cooperative_ids())))));
+ALTER POLICY geo_files_insert ON public.geospatial_files WITH CHECK ((uploaded_by = (select auth.uid())) AND (public.is_super_admin() OR ((file_category = 'original') AND EXISTS (SELECT 1 FROM public.geospatial_requests r WHERE r.id = geospatial_files.request_id AND r.created_by = (select auth.uid()) AND r.status = 'en_attente' AND r.cooperative_id = ANY (public.my_cooperative_ids())))));
+ALTER POLICY geo_hist_insert ON public.geospatial_history WITH CHECK ((actor_id = (select auth.uid())) AND (action = ANY (ARRAY['telechargement','soumission_fichiers','commentaire'])) AND EXISTS (SELECT 1 FROM public.geospatial_requests r WHERE r.id = geospatial_history.request_id AND (public.is_super_admin() OR r.cooperative_id = ANY (public.my_cooperative_ids()))));
+ALTER POLICY geo_req_insert ON public.geospatial_requests WITH CHECK ((created_by = (select auth.uid())) AND status = 'en_attente' AND is_archived = false AND published_at IS NULL AND return_comment IS NULL AND (public.is_super_admin() OR cooperative_id = ANY (public.my_cooperative_ids())));
+ALTER POLICY users_insert_own_login ON public.login_events WITH CHECK (user_id = (select auth.uid()));
+ALTER POLICY users_read_own_login ON public.login_events USING ((user_id = (select auth.uid())) OR public.is_super_admin());
+ALTER POLICY user_manages_own_notif ON public.notifications USING (user_id = (select auth.uid())) WITH CHECK (user_id = (select auth.uid()));
+DROP POLICY "Admins can insert profiles" ON public.profiles;
+CREATE POLICY "Admins can insert profiles" ON public.profiles FOR INSERT TO authenticated WITH CHECK (public.is_super_admin() OR ((select auth.uid()) = user_id));
+ALTER POLICY "Users can update own profile" ON public.profiles USING ((select auth.uid()) = user_id);
+ALTER POLICY "Users can view own profile" ON public.profiles USING ((select auth.uid()) = user_id);
+ALTER POLICY rph_delete_self_or_admin ON public.reports_ppt_history USING (public.is_admin() OR user_id = (select auth.uid()));
+ALTER POLICY rph_insert_self ON public.reports_ppt_history WITH CHECK (user_id = (select auth.uid()));
+ALTER POLICY rph_select_self_or_admin ON public.reports_ppt_history USING (public.is_admin() OR user_id = (select auth.uid()));
+ALTER POLICY uc_self_read ON public.user_cooperatives USING (user_id = (select auth.uid()));
+ALTER POLICY user_registres_select ON public.user_registres USING ((user_id = (select auth.uid())) OR public.is_super_admin() OR public.is_coop_admin());
+ALTER POLICY "Users can view own role" ON public.user_roles USING ((select auth.uid()) = user_id);
