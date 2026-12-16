@@ -18,6 +18,7 @@ import { Pencil, Package, Users, Weight, Truck, FileSpreadsheet, Loader2, Trash2
 import { useQueryClient } from "@tanstack/react-query";
 import { useCampaignLabels } from "@/hooks/useCampaign";
 import { useRegistres } from "@/hooks/useRegistres";
+import { useCampaignRegistres } from "@/hooks/useCampaignRegistres";
 import { usePartners } from "@/hooks/usePartners";
 import { normalizeCampaign } from "@/lib/campaign";
 
@@ -112,6 +113,7 @@ export default function ShipmentDetails() {
   const [generatingId, setGeneratingId] = useState<string | null>(null);
   const { labels, activeCampaign } = useCampaignLabels();
   const [campaignFilter, setCampaignFilter] = useState(activeCampaign);
+  const { registres: campaignRegistres } = useCampaignRegistres(campaignFilter);
   const [registreFilter, setRegistreFilter] = useState("all");
   const [deleteTarget, setDeleteTarget] = useState<ShipmentWithDetails | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -430,12 +432,18 @@ export default function ShipmentDetails() {
     [shipments, campaignFilter]
   );
 
-  /** Registres réellement présents dans la campagne sélectionnée. */
+  /**
+   * Tous les registres accessibles de la campagne, même sans chargement actif,
+   * complétés par ceux portés par les chargements affichés.
+   */
   const registreOptions = useMemo(
     () =>
-      Array.from(new Set(campaignShipments.map((s) => s.cooperative_name || "").filter(Boolean)))
+      Array.from(new Set([
+        ...campaignRegistres.map((r) => r.name),
+        ...campaignShipments.map((s) => s.cooperative_name || ""),
+      ].filter(Boolean)))
         .sort((a, b) => a.localeCompare(b, "fr")),
-    [campaignShipments]
+    [campaignRegistres, campaignShipments]
   );
 
   useEffect(() => {

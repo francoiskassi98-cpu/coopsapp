@@ -11,6 +11,7 @@ import { useSortableTable, SortableHeader, type SortValue } from "@/hooks/useSor
 import { fetchAllPages, type PaginatedQuery } from "@/lib/database-utils";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useCampaignLabels } from "@/hooks/useCampaign";
+import { useCampaignRegistres } from "@/hooks/useCampaignRegistres";
 import { normalizeCampaign } from "@/lib/campaign";
 
 const ROWS_STEP = 100;
@@ -37,6 +38,7 @@ export default function ShipmentHistory() {
   const [selectedCoop, setSelectedCoop] = useState("all");
   const { labels, activeCampaign } = useCampaignLabels();
   const [campaignFilter, setCampaignFilter] = useState(activeCampaign);
+  const { registres: campaignRegistres } = useCampaignRegistres(campaignFilter);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -79,13 +81,19 @@ export default function ShipmentHistory() {
     [shipments, campaignFilter]
   );
 
-  /** Registres réellement présents dans la campagne sélectionnée. */
+  /**
+   * Tous les registres accessibles de la campagne, même sans chargement actif,
+   * complétés par ceux portés par les chargements affichés.
+   */
   const registreOptions = useMemo(
     () =>
       Array.from(
-        new Set(campaignShipments.map((s) => s.registres?.name || s.zone || "").filter(Boolean))
+        new Set([
+          ...campaignRegistres.map((r) => r.name),
+          ...campaignShipments.map((s) => s.registres?.name || s.zone || ""),
+        ].filter(Boolean))
       ).sort((a, b) => a.localeCompare(b, "fr")),
-    [campaignShipments]
+    [campaignRegistres, campaignShipments]
   );
 
   // Un registre absent de la campagne sélectionnée revient à « Tous les registres ».
