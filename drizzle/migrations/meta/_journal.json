@@ -148,6 +148,13 @@
       "when": 1797269276809,
       "tag": "0020_producer_remaining_always_from_deliveries",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797425698168,
+      "tag": "0021_support_sessions_enter_cooperative",
+      "breakpoints": true
     }
   ]
 }

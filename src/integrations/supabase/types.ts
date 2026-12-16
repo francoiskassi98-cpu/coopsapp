@@ -1492,6 +1492,33 @@ export type Database = {
           },
         ]
       }
+      support_sessions: {
+        Row: {
+          cooperative_id: string
+          started_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cooperative_id: string
+          started_at?: string
+          user_id: string
+        }
+        Update: {
+          cooperative_id?: string
+          started_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_sessions_cooperative_id_fkey"
+            columns: ["cooperative_id"]
+            isOneToOne: false
+            referencedRelation: "cooperatives"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_cooperatives: {
         Row: {
           cooperative_id: string
@@ -1623,8 +1650,20 @@ export type Database = {
         Args: { p_deliveries: Json; p_shipment: Json }
         Returns: string
       }
+      current_support_cooperative: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          name: string
+        }[]
+      }
       delete_registre: { Args: { _registre_id: string }; Returns: undefined }
       delete_shipment: { Args: { _shipment_id: string }; Returns: undefined }
+      enter_cooperative: {
+        Args: { _cooperative_id: string }
+        Returns: undefined
+      }
+      exit_cooperative: { Args: Record<PropertyKey, never>; Returns: undefined }
       geo_set_archived: {
         Args: { _archived: boolean; _request_id: string }
         Returns: undefined

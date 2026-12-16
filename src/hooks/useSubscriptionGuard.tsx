@@ -1,12 +1,14 @@
 import { useCooperativeContext } from "@/hooks/useCooperativeContext";
+import { useAuth } from "@/hooks/useAuth";
 
 /**
  * Bloque l'accès aux modules métier lorsque l'abonnement est expiré ou suspendu.
- * Le super_admin n'est jamais bloqué.
+ * Le super_admin n'est jamais bloqué, même entré dans une coopérative.
  */
 export function useSubscriptionGuard() {
-  const { subscription, isSuperAdmin, loading } = useCooperativeContext();
-  if (isSuperAdmin || loading) return { blocked: false as const, reason: null };
+  const { subscription, loading } = useCooperativeContext();
+  const { isPlatformAdmin } = useAuth();
+  if (isPlatformAdmin || loading) return { blocked: false as const, reason: null };
   if (!subscription) return { blocked: false as const, reason: null };
   if (subscription.status === "expired") {
     return { blocked: true as const, reason: "expired" as const, subscription };

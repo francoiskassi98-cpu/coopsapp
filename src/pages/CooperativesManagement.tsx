@@ -10,11 +10,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { Building2, Loader2, Plus, Pencil, PauseCircle, PlayCircle, Trash2, CreditCard, BookPlus } from "lucide-react";
+import { Building2, Loader2, Plus, Pencil, PauseCircle, PlayCircle, Trash2, CreditCard, BookPlus, LogIn } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import { useSortableTable, SortableHeader, type SortValue } from "@/hooks/useSortableTable";
 import ImageUploader from "@/components/ui/ImageUploader";
 import AddRegistreDialog from "@/components/cooperatives/AddRegistreDialog";
+import { useAuth } from "@/hooks/useAuth";
 
 type Status = "trial" | "active" | "expired" | "suspended";
 
@@ -61,6 +62,14 @@ const STATUS_LABEL: Record<Status, { label: string; className: string; icon: str
 };
 
 export default function CooperativesManagement() {
+  const { enterCooperative } = useAuth();
+  const [entering, setEntering] = useState<string | null>(null);
+  const enter = async (r: Row) => {
+    if (entering) return;
+    setEntering(r.id);
+    const ok = await enterCooperative({ id: r.id, name: r.name });
+    if (!ok) { setEntering(null); toast.error("Une erreur est survenue."); }
+  };
   const [rows, setRows] = useState<Row[]>([]);
   const { sortConfig, toggleSort, sortData } = useSortableTable("name");
   const sortedRows = sortData(rows, (r, col): SortValue => {
@@ -255,7 +264,17 @@ export default function CooperativesManagement() {
                     const meta = STATUS_LABEL[r.status];
                     return (
                       <TableRow key={r.id}>
-                        <TableCell className="font-medium">{r.name}</TableCell>
+                        <TableCell className="font-medium">
+                          <button
+                            type="button"
+                            onClick={() => enter(r)}
+                            disabled={!!entering}
+                            title={`Se connecter à ${r.name}`}
+                            className="text-left text-primary underline-offset-4 hover:underline disabled:opacity-60"
+                          >
+                            {r.name}
+                          </button>
+                        </TableCell>
                         <TableCell>{r.acronym ?? "—"}</TableCell>
                         <TableCell>{[r.city, r.region].filter(Boolean).join(" / ") || "—"}</TableCell>
                         <TableCell>{r.manager_name ?? "—"}</TableCell>
@@ -270,6 +289,9 @@ export default function CooperativesManagement() {
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-1">
+                            <Button size="sm" variant="ghost" onClick={() => enter(r)} disabled={!!entering} title="Se connecter à cette coopérative" aria-label={`Se connecter à ${r.name}`}>
+                              {entering === r.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4 text-primary" />}
+                            </Button>
                             <Button size="sm" variant="ghost" onClick={() => openEdit(r)} title="Modifier"><Pencil className="h-4 w-4" /></Button>
                             <Button size="sm" variant="ghost" onClick={() => { setRegistreCoop(r.id); setRegistreOpen(true); }} title="Ajouter un registre"><BookPlus className="h-4 w-4" /></Button>
                             <Button size="sm" variant="ghost" onClick={() => openSub(r)} title="Abonnement"><CreditCard className="h-4 w-4" /></Button>

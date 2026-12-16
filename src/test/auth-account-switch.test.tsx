@@ -63,7 +63,7 @@ beforeEach(async () => {
       eq: (_column: string, id: string) => {
         const result = table === "profiles"
           ? profiles.get(id)?.promise ?? Promise.resolve({ data: { username: id, email: `${id}@example.test` } })
-          : Promise.resolve({ data: table === "user_roles" ? { role: id === "first" ? "coop_admin" : "agent" }
+          : Promise.resolve({ data: table === "user_roles" ? { role: id === "boss" ? "super_admin" : id === "first" ? "coop_admin" : "agent" }
             : [{ cooperatives: { id: `coop-${id}`, name: `Coop ${id}` } }] });
         return Object.assign(result, { maybeSingle: () => result });
       },
@@ -77,6 +77,28 @@ beforeEach(async () => {
   await settle();
 });
 afterEach(async () => { await act(async () => root.unmount()); client.clear(); container.remove(); });
+
+describe("super administrateur entré dans une coopérative", () => {
+  it("reste super administrateur global tant qu'il n'est entré dans aucune coopérative", async () => {
+    await emit("SIGNED_IN", session("boss"));
+    expect(latest).toMatchObject({ role: "super_admin", isSuperAdmin: true, isPlatformAdmin: true, supportCooperative: null });
+  });
+  it("agit comme administrateur de la seule coopérative choisie, sans perdre son vrai rôle", async () => {
+    mock.rpc.mockImplementation(async (fn: string) =>
+      fn === "current_support_cooperative" ? { data: [{ id: "coop-x", name: "Coop X" }] } : { data: null });
+    await emit("SIGNED_IN", session("boss"));
+    expect(latest).toMatchObject({
+      role: "coop_admin", isSuperAdmin: false, isCoopAdmin: true, isAdmin: true, isPlatformAdmin: true,
+      cooperatives: ["Coop X"], cooperativeRefs: [{ id: "coop-x", name: "Coop X" }],
+      supportCooperative: { id: "coop-x", name: "Coop X" },
+    });
+  });
+  it("n'accorde jamais ce mode à un compte qui n'est pas super administrateur", async () => {
+    mock.rpc.mockImplementation(async () => ({ data: [{ id: "coop-x", name: "Coop X" }] }));
+    await emit("SIGNED_IN", session("first"));
+    expect(latest).toMatchObject({ role: "coop_admin", isPlatformAdmin: false, supportCooperative: null, cooperatives: ["Coop first"] });
+  });
+});
 
 describe("isolation lors du changement de compte", () => {
   it("recharge les données du deuxième compte sans actualiser après déconnexion", async () => {

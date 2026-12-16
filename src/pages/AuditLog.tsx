@@ -24,7 +24,7 @@ const TABLES = [
   "producers", "producer_registry", "shipments", "deliveries",
   "registres", "projects", "partners", "shipment_excel_templates",
   "producer_bonus_settings", "producer_bonus_results", "disabled_sections",
-  "cooperatives", "subscriptions", "user_cooperatives", "user_roles", "profiles",
+  "cooperatives", "subscriptions", "user_cooperatives", "user_roles", "profiles", "support_sessions",
 ];
 
 const ACTIONS = ["INSERT", "UPDATE", "DELETE", "DELETE_USER"];

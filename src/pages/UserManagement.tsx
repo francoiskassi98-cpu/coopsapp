@@ -86,7 +86,7 @@ function createUserErrorMessage(message: string): string {
 
 
 export default function UserManagement() {
-  const { user: currentUser, isSuperAdmin } = useAuth();
+  const { user: currentUser, isSuperAdmin, isPlatformAdmin } = useAuth();
   const [users, setUsers] = useState<UserProfile[]>([]);
   // Statut d'ADMINISTRATEUR PRINCIPAL (renvoyé et contrôlé côté serveur)
   const [isPrimaryAdmin, setIsPrimaryAdmin] = useState(false);
@@ -338,7 +338,7 @@ export default function UserManagement() {
    */
   const canToggleActive = (u: UserProfile): boolean => {
     if (isSelf(u.user_id)) return false;
-    if (isSuperAdmin) return u.role !== "super_admin";
+    if (isPlatformAdmin) return u.role !== "super_admin";
     if (!isPrimaryAdmin) return false;
     if (u.role === "super_admin" || u.is_primary_admin) return false;
     return u.cooperatives.some((c) => primaryCoopIds.includes(c.id));
@@ -683,7 +683,7 @@ export default function UserManagement() {
                             )}
                           </Button>
                         )}
-                        {isSuperAdmin && !isSelf(u.user_id) && (
+                        {isPlatformAdmin && !isSelf(u.user_id) && (
                           <Button
                             variant="ghost" size="icon"
                             onClick={() => setDeleteTarget(u)}

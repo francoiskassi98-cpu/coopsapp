@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { BarChart3, Truck, FileSpreadsheet, Users, Settings, LogOut, ShieldCheck, Building2, Sprout, Handshake, Trash2, KeyRound, FileCog, LayoutDashboard, Menu, Map, CreditCard } from "lucide-react";
+import { BarChart3, Truck, FileSpreadsheet, Users, Settings, LogOut, ShieldCheck, Building2, Sprout, Handshake, Trash2, KeyRound, FileCog, LayoutDashboard, Menu, Map, CreditCard, LifeBuoy } from "lucide-react";
 import { useEffect, useState } from "react";
 import AppHeader from "@/components/AppHeader";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,7 @@ import { currentCampaign } from "@/lib/campaign";
 import { useSubscriptionGuard } from "@/hooks/useSubscriptionGuard";
 import SubscriptionBlocked from "@/components/SubscriptionBlocked";
 import AiAssistant from "@/components/AiAssistant";
+import { toast } from "sonner";
 
 type NavItem = { to: string; label: string; icon: typeof BarChart3; adminOnly?: boolean; superAdminOnly?: boolean };
 type NavGroup = { label: string; items: NavItem[] };
@@ -55,7 +56,13 @@ const groups: NavGroup[] = [
 
 export default function AppLayout() {
   const location = useLocation();
-  const { user, role, cooperatives, profile, signOut, isSuperAdmin, isCoopAdmin, isAdmin } = useAuth();
+  const { user, role, cooperatives, profile, signOut, isSuperAdmin, isCoopAdmin, isAdmin, supportCooperative, exitCooperative } = useAuth();
+  const [leaving, setLeaving] = useState(false);
+  const leaveCooperative = async () => {
+    setLeaving(true);
+    const ok = await exitCooperative();
+    if (!ok) { setLeaving(false); toast.error("Une erreur est survenue."); }
+  };
   const guard = useSubscriptionGuard();
   const [mobileOpen, setMobileOpen] = useState(false);
   const displayName = profile?.full_name?.trim() || profile?.username?.trim() || (user?.email ? user.email.split("@")[0] : "Utilisateur");
@@ -64,6 +71,7 @@ export default function AppLayout() {
   const filterItem = (i: NavItem) => (!i.adminOnly || isAdmin) && (!i.superAdminOnly || isSuperAdmin);
 
   const roleLabel =
+    supportCooperative ? "Super administrateur — assistance" :
     role === "super_admin" ? "Super administrateur" :
     role === "coop_admin" ? "Admin coopérative" :
     "Agent";
@@ -191,6 +199,19 @@ export default function AppLayout() {
             <AppHeader />
           </div>
         </div>
+        {supportCooperative && (
+          <div role="status" className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-secondary/40 bg-secondary/15 px-3 sm:px-4 py-2">
+            <div className="flex items-center gap-2 min-w-0 text-sm">
+              <LifeBuoy className="h-4 w-4 shrink-0 text-secondary" />
+              <span className="truncate">
+                Mode assistance : vous agissez dans la coopérative <strong>{supportCooperative.name}</strong> avec tous les droits.
+              </span>
+            </div>
+            <Button size="sm" variant="outline" onClick={leaveCooperative} disabled={leaving}>
+              <LogOut className="h-3.5 w-3.5 mr-1.5" /> Quitter la coopérative
+            </Button>
+          </div>
+        )}
         <main className="flex-1 overflow-y-auto" style={{ scrollbarGutter: "stable" }}>
           <AnimatePresence mode="wait">
             <motion.div
