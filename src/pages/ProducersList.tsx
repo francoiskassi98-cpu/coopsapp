@@ -227,8 +227,17 @@ export default function Producers() {
     try {
       for (let i = 0; i < ids.length; i += 500) {
         const chunk = ids.slice(i, i + 500);
-        const { error } = await supabase.from("producers").update({ is_active: active }).in("id", chunk);
+        const { data, error } = await supabase
+          .from("producers")
+          .update({ is_active: active })
+          .in("id", chunk)
+          .select("id");
         if (error) throw error;
+        // Sans droit d'écriture, la base ne renvoie aucune erreur mais ne modifie rien.
+        if ((data?.length ?? 0) !== chunk.length) {
+          await loadProducers();
+          throw new Error("Statut non enregistré pour tous les producteurs");
+        }
       }
       setProducers((current) =>
         current.map((p) => (ids.includes(p.id) ? { ...p, is_active: active } : p))
@@ -278,20 +287,30 @@ export default function Producers() {
     if (togglingSections.has(key)) return;
     const isDisabled = disabledSections.has(key);
     setTogglingSections((current) => new Set(current).add(key));
-    const { error } = isDisabled
+    const { data: changed, error } = isDisabled
       ? await supabase
           .from("disabled_sections")
           .delete()
           .eq("section_name", sectionName)
           .eq("registre_id", registreId)
           .eq("campaign_label", campaignFilter)
+          .select("id")
       : await supabase
           .from("disabled_sections")
-          .insert({ section_name: sectionName, registre_id: registreId, campaign_label: campaignFilter });
+          .insert({ section_name: sectionName, registre_id: registreId, campaign_label: campaignFilter })
+          .select("id");
 
-    if (error) {
-      console.error("[disabled_sections] toggle", error);
-      toast({ title: "Erreur", description: "Une erreur est survenue.", variant: "destructive" });
+    // Une réactivation refusée ne renvoie pas d'erreur : on vérifie qu'une ligne a bien changé.
+    if (error || (changed?.length ?? 0) === 0) {
+      console.error("[disabled_sections] toggle", error ?? "aucune ligne modifiée");
+      toast({
+        title: "Erreur",
+        description: isDisabled
+          ? "La section n'a pas pu être réactivée."
+          : "La section n'a pas pu être désactivée.",
+        variant: "destructive",
+      });
+      await loadDisabledSections();
       setTogglingSections((current) => {
         const next = new Set(current);
         next.delete(key);

@@ -155,6 +155,13 @@
       "when": 1797425698168,
       "tag": "0021_support_sessions_enter_cooperative",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798285236303,
+      "tag": "0022_disabled_sections_reactivation_for_all_writers",
+      "breakpoints": true
     }
   ]
 }
