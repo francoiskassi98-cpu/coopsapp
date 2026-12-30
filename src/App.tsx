@@ -1,9 +1,9 @@
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { lazyWithRetry } from "@/lib/lazy-with-retry";
 import { Loader2 } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
@@ -49,6 +49,17 @@ const queryClient = new QueryClient({
   },
 });
 
+/** Après toute opération sur un chargement, tous les écrans relisent leurs données. */
+const ShipmentSync = () => {
+  const qc = useQueryClient();
+  useEffect(() => {
+    const handler = () => { void qc.invalidateQueries(); };
+    window.addEventListener("shipment:saved", handler);
+    return () => window.removeEventListener("shipment:saved", handler);
+  }, [qc]);
+  return null;
+};
+
 const PageFallback = () => (
   <div className="min-h-[40vh] flex items-center justify-center">
     <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -61,6 +72,7 @@ const App = () => (
       <TooltipProvider>
         <Toaster />
         <Sonner />
+        <ShipmentSync />
         <BrowserRouter>
           <AuthProvider>
             <ScrollToTop />

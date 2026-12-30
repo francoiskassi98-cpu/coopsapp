@@ -137,6 +137,13 @@ export default function Producers() {
     loadProducers();
   }, [loadProducers, queryClient, producersCacheKey]);
 
+  // Un chargement créé, modifié, importé, supprimé ou restauré change les potentiels restants.
+  useEffect(() => {
+    const handler = () => { void loadProducers(); };
+    window.addEventListener("shipment:saved", handler);
+    return () => window.removeEventListener("shipment:saved", handler);
+  }, [loadProducers]);
+
   // Garde le cache aligné avec les modifications locales (activation/désactivation…).
   useEffect(() => {
     if (!loading) queryClient.setQueryData(producersCacheKey, producers);

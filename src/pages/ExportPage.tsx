@@ -164,7 +164,7 @@ export default function ExportPage() {
         "shipments",
         "id, connaissement, project, destination, zone, total_weight, total_bags, partner_id, campaign_label, partners(name), registres(name)",
         {
-          filters: (q) => applyCampaignFilter(q.eq("registre_id", selectedRegistre).eq("status", "active")),
+          filters: (q) => applyCampaignFilter(q.eq("registre_id", selectedRegistre).eq("status", "active").is("deleted_at", null)),
           order: { column: "created_at", ascending: false },
           pageSize: 500,
         }
@@ -274,6 +274,7 @@ export default function ExportPage() {
         }
       } else {
         const all = await fetchAllRows<DeliveryExportRow>("deliveries", selectStr, {
+          filters: (q) => q.eq("shipments.status", "active").is("shipments.deleted_at", null),
           order: { column: "receipt_number", ascending: true },
           pageSize: 500,
         });
@@ -351,7 +352,10 @@ export default function ExportPage() {
             "producers",
             "full_name, nom, prenom, section, plantation_code, delivery_potential, remaining_potential, registre_id, registres(name)",
             {
-              filters: (q) => registreFilter ? q.eq("registre_id", registreFilter) : q,
+              filters: (q) => {
+                const x = q.eq("campaign_label", selectedCampaign).is("deleted_at", null);
+                return registreFilter ? x.eq("registre_id", registreFilter) : x;
+              },
               pageSize: 500,
             }
           );
@@ -371,7 +375,10 @@ export default function ExportPage() {
           "producers",
           "full_name, nom, prenom, section, plantation_code, delivery_potential, remaining_potential, registre_id, registres(name)",
           {
-            filters: (q) => registreFilter ? q.eq("registre_id", registreFilter) : q,
+            filters: (q) => {
+              const x = q.is("deleted_at", null);
+              return registreFilter ? x.eq("registre_id", registreFilter) : x;
+            },
             pageSize: 500,
           }
         );

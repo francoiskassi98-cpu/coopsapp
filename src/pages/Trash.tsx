@@ -107,6 +107,7 @@ export default function Trash() {
       : await trashTable(tab).update({ deleted_at: null }).eq("id", id);
     if (error) { console.error(error); toast.error("Une erreur est survenue."); return; }
     toast.success("Élément restauré");
+    window.dispatchEvent(new CustomEvent("shipment:saved"));
     load();
   };
 
@@ -115,6 +116,7 @@ export default function Trash() {
     const { error } = await trashTable(tab).delete().eq("id", id);
     if (error) { console.error(error); toast.error("Une erreur est survenue."); return; }
     toast.success("Supprimé définitivement");
+    window.dispatchEvent(new CustomEvent("shipment:saved"));
     load();
   };
 

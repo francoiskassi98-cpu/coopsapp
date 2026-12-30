@@ -351,6 +351,7 @@ export default function ImportShipments() {
 
       }
 
+      window.dispatchEvent(new CustomEvent("shipment:saved"));
       toast({ title: "Importation réussie", description: `${totalShipments} chargement(s) et ${totalDeliveries} livraison(s) importé(s).` });
       setDone(true);
       setRows([]);
